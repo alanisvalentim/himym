@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Inteligente de Sequenciamento de Produção</title>
+    <link rel="stylesheet" href="production-scheduler.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🏭 Sistema Inteligente de Sequenciamento de Produção</h1>
+            <p class="subtitle">Otimização Avançada com Múltiplos Algoritmos e Análise Monte Carlo</p>
+        </header>
+
+        <!-- Painel de Controle -->
+        <section class="control-panel">
+            <h2>⚙️ Configuração</h2>
+
+            <div class="config-grid">
+                <div class="config-group">
+                    <h3>Dados de Produção</h3>
+                    <label>
+                        Número de Jobs:
+                        <input type="number" id="numJobs" value="30" min="10" max="100">
+                    </label>
+                    <label>
+                        Número de Máquinas:
+                        <input type="number" id="numMachines" value="6" min="3" max="15">
+                    </label>
+                    <label>
+                        Cenário:
+                        <select id="scenario">
+                            <option value="default">Padrão</option>
+                            <option value="bottleneck">Gargalo</option>
+                            <option value="rush_orders">Pedidos Urgentes</option>
+                            <option value="resource_constrained">Recursos Limitados</option>
+                            <option value="mixed_complexity">Complexidade Mista</option>
+                        </select>
+                    </label>
+                    <button id="generateData" class="btn btn-primary">🔄 Gerar Dados</button>
+                </div>
+
+                <div class="config-group">
+                    <h3>Algoritmos</h3>
+                    <label>
+                        <input type="checkbox" id="algoGA" checked>
+                        Algoritmo Genético
+                    </label>
+                    <label>
+                        <input type="checkbox" id="algoSA" checked>
+                        Simulated Annealing
+                    </label>
+                    <label>
+                        <input type="checkbox" id="algoGreedy1" checked>
+                        Greedy: Hybrid
+                    </label>
+                    <label>
+                        <input type="checkbox" id="algoGreedy2">
+                        Greedy: EDD
+                    </label>
+                    <label>
+                        <input type="checkbox" id="algoGreedy3">
+                        Greedy: SPT
+                    </label>
+                </div>
+
+                <div class="config-group">
+                    <h3>Análise</h3>
+                    <label>
+                        <input type="checkbox" id="enableMonteCarlo" checked>
+                        Simulação Monte Carlo
+                    </label>
+                    <label>
+                        Número de Simulações:
+                        <input type="number" id="numSimulations" value="500" min="100" max="5000">
+                    </label>
+                    <label>
+                        <input type="checkbox" id="enableSensitivity">
+                        Análise de Sensibilidade
+                    </label>
+                    <button id="runOptimization" class="btn btn-success">▶️ Executar Otimização</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Bar -->
+        <div id="progressSection" class="progress-section" style="display: none;">
+            <h3>Progresso</h3>
+            <div class="progress-bar">
+                <div id="progressBar" class="progress-fill"></div>
+            </div>
+            <p id="progressText">Inicializando...</p>
+        </div>
+
+        <!-- Resumo dos Dados -->
+        <section id="dataSummary" class="data-summary" style="display: none;">
+            <h2>📊 Resumo dos Dados Gerados</h2>
+            <div id="dataSummaryContent" class="summary-grid"></div>
+        </section>
+
+        <!-- Resultados -->
+        <section id="results" class="results" style="display: none;">
+            <h2>🏆 Resultados da Otimização</h2>
+
+            <!-- Tabela Comparativa -->
+            <div class="results-table-container">
+                <h3>Comparação de Algoritmos</h3>
+                <table id="resultsTable" class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Algoritmo</th>
+                            <th>Makespan (min)</th>
+                            <th>Custo Total (R$)</th>
+                            <th>Atraso Total (min)</th>
+                            <th>Utilização Média (%)</th>
+                            <th>Tempo de Exec. (ms)</th>
+                            <th>Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Gráficos de Comparação -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Makespan por Algoritmo</h3>
+                    <canvas id="makespanChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Custo Total por Algoritmo</h3>
+                    <canvas id="costChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Atraso Total por Algoritmo</h3>
+                    <canvas id="delayChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Tempo de Execução</h3>
+                    <canvas id="executionTimeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Melhor Solução -->
+            <div class="best-solution">
+                <h3>🥇 Melhor Solução</h3>
+                <div id="bestSolutionDetails"></div>
+            </div>
+
+            <!-- Timeline de Gantt -->
+            <div class="gantt-container">
+                <h3>📅 Diagrama de Gantt - Melhor Solução</h3>
+                <div id="ganttChart" class="gantt-chart"></div>
+            </div>
+        </section>
+
+        <!-- Análise Monte Carlo -->
+        <section id="monteCarloResults" class="monte-carlo-results" style="display: none;">
+            <h2>🎲 Análise Monte Carlo</h2>
+
+            <div class="mc-summary-grid">
+                <div class="mc-card">
+                    <h4>Makespan</h4>
+                    <div id="mcMakespanStats"></div>
+                </div>
+                <div class="mc-card">
+                    <h4>Custo Total</h4>
+                    <div id="mcCostStats"></div>
+                </div>
+                <div class="mc-card">
+                    <h4>Atraso Total</h4>
+                    <div id="mcDelayStats"></div>
+                </div>
+                <div class="mc-card">
+                    <h4>Confiabilidade</h4>
+                    <div id="mcReliability"></div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Distribuição de Makespan</h3>
+                    <canvas id="mcMakespanDistChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Distribuição de Custos</h3>
+                    <canvas id="mcCostDistChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Percentis de Risco</h3>
+                    <canvas id="mcPercentilesChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Cenários de Pior Caso vs Melhor Caso</h3>
+                    <canvas id="mcScenariosChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Análise de Sensibilidade -->
+        <section id="sensitivityResults" class="sensitivity-results" style="display: none;">
+            <h2>📈 Análise de Sensibilidade</h2>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Sensibilidade ao Tempo de Processamento</h3>
+                    <canvas id="sensProcessingTimeChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Sensibilidade ao Prazo de Entrega</h3>
+                    <canvas id="sensDueDateChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Sensibilidade à Eficiência das Máquinas</h3>
+                    <canvas id="sensEfficiencyChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Logs e Informações Detalhadas -->
+        <section class="logs-section">
+            <h2>📝 Log de Execução</h2>
+            <div id="logsContainer" class="logs-container"></div>
+        </section>
+
+        <footer class="footer">
+            <p>Sistema de Sequenciamento de Produção Inteligente - Desenvolvido com Algoritmos Avançados de Otimização</p>
+            <p>Algoritmos: Genético, Simulated Annealing, Greedy Heuristics | Análise: Monte Carlo, Sensibilidade</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="production-data.js"></script>
+    <script src="scheduler-algorithms.js"></script>
+    <script src="monte-carlo-analysis.js"></script>
+    <script src="production-scheduler-app.js"></script>
+</body>
+</html>
